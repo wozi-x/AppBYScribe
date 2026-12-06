@@ -56,6 +56,8 @@ The working estimate is candidate counter total divided by elapsed hours. Public
 
 A displayed-total match supports that session, not clinical scoring accuracy, event labels or other firmware. AHI cohorts use whole sessions by start date and divide total counters by total hours, never average session AHIs. Any withheld session suppresses its cohort estimate. Calendar coverage separately splits at midnight; missing dates remain unknown. Display rounding is decimal half-up to one place, not a verified manufacturer convention.
 
+The `appbyscribe extract` command writes the same formula (`event_total / elapsed hours`) as a confirmed `ahi` column: it reproduces the AHI shown on the device screen. Event subtype labels remain probable. Extract fails on an unknown layout and does not withhold AHI or export alternative hypotheses.
+
 ## Detail blocks
 
 Each 1,201-byte block contains 600 channel-A bytes, 600 channel-B bytes, then `FE`. A 10 Hz cadence is tentative when the block corresponds to a minute. Raw bytes are authoritative; no physical-unit conversion is asserted. Invalid headers, markers and excess blocks are preserved raw instead of counted as valid samples. Orphan or inconsistent files do not acquire validated session coverage.

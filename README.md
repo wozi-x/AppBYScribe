@@ -25,6 +25,29 @@ appbyscribe --library private/library
 
 For screen comparisons, copy `examples/observations_template.csv` to `private/observations.csv`, enter exact-session readings, then add `--observations private/observations.csv`. Saved observations are reused.
 
+
+## Machine-readable extract
+
+To write session, night and minute tables without building the report library:
+
+```sh
+appbyscribe extract "private/card-copies/YYYY-MM-DD/DEVICE_FOLDER" --out private/extract
+```
+
+Outputs (regenerated on every run):
+
+| File | Content |
+|---|---|
+| `sessions.csv` | one row per session |
+| `nights.csv` | sessions grouped noon-to-noon on the device clock |
+| `minutes.csv` | one row per minute record |
+| `schema.json` | per column: type, unit, source file/offset, confidence |
+| `manifest.json` | extractor version, run time, input SHA-256s, counts |
+
+Missing values are empty cells. Times are device clock, ISO 8601, no timezone. Unknown layouts fail with exit code 2. The input is read-only.
+
+The `ahi` column is event_total / elapsed hours; it reproduces the AHI shown on the device screen. Column meanings and confidence levels are in `schema.json`.
+
 ## What the report means
 
 - **AHI:** candidate event counters / elapsed hours, withheld when integrity checks fail. A screen match supports that session; it does not validate all event labels, modes or firmware.
@@ -38,7 +61,7 @@ Full CSV/JSON exports remain available behind the concise report. No runtime net
 
 | Location | Purpose |
 |---|---|
-| `src/appbyscribe/` | Decoder, analysis, AHI, report and import workflow |
+| `src/appbyscribe/` | Decoder, analysis, AHI, report, extract and import workflow |
 | `tests/` | Synthetic fixtures and regression tests |
 | `docs/WORKFLOW.md` | Daily use, outputs and recovery |
 | `docs/FORMAT.md` | Byte layouts, confidence and limits |

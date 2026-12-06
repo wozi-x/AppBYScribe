@@ -2,6 +2,7 @@
 """Repeatable, local-only ET525A import and history workflow (Python 3.10+)."""
 
 import argparse
+import sys
 import csv
 import hashlib
 import json
@@ -328,7 +329,16 @@ def execute(source, library, observations_path=None):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="appbyscribe", description=__doc__)
+    if len(sys.argv) > 1 and sys.argv[1] == "extract":
+        from .extract import main as extract_main
+
+        raise SystemExit(extract_main(sys.argv[2:]))
+
+    p = argparse.ArgumentParser(
+        prog="appbyscribe",
+        description=__doc__,
+        epilog="Machine-readable tables: appbyscribe extract EXPORT_DIR --out DIR",
+    )
     p.add_argument("--version", action="version", version="AppBYScribe " + VERSION)
     p.add_argument(
         "input", nargs="?", type=Path, help="device folder/card root; omit to rebuild saved imports"

@@ -15,7 +15,7 @@ The privacy audit reads **staged blobs**, not unstaged edits. Review `git diff -
 
 - Use synthetic fixtures only. Keep real recordings, identifiers, photos, observations and reports under `private/`; never attach them to public issues or pull requests.
 - For field mappings, record offsets, byte order, scale, confidence and independent evidence in `docs/FORMAT.md`. Preserve unknown bytes. Add meaningful boundary and malformed-input tests.
-- AHI changes need evidence beyond one matching display. Retain failed checks and alternative hypotheses; never tune results to force a match.
+- The AHI rule is confirmed as event_total / elapsed hours; it reproduces the AHI shown on the device screen. Retain failed checks and alternative hypotheses in the report workflow; never tune results to force a match.
 - Keep processing local and source files read-only. Tests are grouped by decoder, analysis, integrity, workflow, report and publication safeguards.
 
 Contributions use the MIT license. Build public source archives with `git archive`, never by zipping the working directory.
