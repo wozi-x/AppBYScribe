@@ -16,7 +16,6 @@ verification.json
 
 # Recordings, photos, generated exports and archives.
 *.csv
-!examples/observations_template.csv
 *.pdf
 *.png
 *.jpg

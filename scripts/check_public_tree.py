@@ -32,8 +32,8 @@ def violations(name, data):
         ".svg",
     }:
         issues.append("recording, media or generated artifact")
-    if path.suffix.lower() == ".csv" and name != "examples/observations_template.csv":
-        issues.append("CSV not on public-template allowlist")
+    if path.suffix.lower() == ".csv":
+        issues.append("CSV not allowed in the public tree")
     if path.name in {
         "source_files.json",
         "verification.json",
@@ -56,8 +56,6 @@ def violations(name, data):
         issues.append("absolute home-directory path")
     if re.search(r'"raw_hex"\s*:\s*"[0-9a-fA-F]{32,}"', text):
         issues.append("embedded binary archive")
-    if name == "examples/observations_template.csv" and len(text.strip().splitlines()) != 1:
-        issues.append("observation template contains data rows")
     return sorted(set(issues))
 
 

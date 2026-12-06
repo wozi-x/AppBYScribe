@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "appbyscribe"
 version = "0.1.0"
-description = "Local extraction, byte preservation and evidence-qualified reports for ET525A PAP recordings"
+description = "Local extraction of ET525A PAP recordings to machine-readable CSV and JSON"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -23,7 +23,7 @@ classifiers = [
 dev = ["pytest>=8", "ruff>=0.9"]
 
 [project.scripts]
-appbyscribe = "appbyscribe.workflow:main"
+appbyscribe = "appbyscribe.extract:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

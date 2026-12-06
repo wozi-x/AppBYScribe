@@ -7,4 +7,4 @@ Independent implementation based on observed bytes and related public format res
 
 Format E is a comparison, not an ET525A compatibility guarantee. Its event handling differs from our candidate counter sums; older detail loops also omit this format's extra terminator byte. Mappings remain qualified until independently validated.
 
-Evidence: original byte relationships, public layouts, cross-field checks and exact-session screen comparisons. Plausible values alone do not establish meaning. No complete official ET525A binary specification was obtained; see [FORMAT.md](FORMAT.md) for supported layouts and uncertainties.
+Evidence: original byte relationships, public layouts, cross-field checks, and agreement with the AHI shown on the device screen. Plausible values alone do not establish meaning. No complete official ET525A binary specification was obtained; see [FORMAT.md](FORMAT.md) for supported layouts and uncertainties.

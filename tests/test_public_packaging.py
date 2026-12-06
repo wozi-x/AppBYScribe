@@ -14,9 +14,9 @@ def test_private_directory_and_binary_files_rejected():
     assert guard.violations("session.bys", b"anything")
 
 
-def test_only_blank_observation_template_allowed():
-    assert not guard.violations("examples/observations_template.csv", b"column1,column2\n")
-    assert guard.violations("examples/observations_template.csv", b"column1,column2\nvalue,value\n")
+def test_csv_files_rejected():
+    assert guard.violations("examples/observations_template.csv", b"column1,column2\n")
+    assert guard.violations("sessions.csv", b"a,b\n")
 
 
 def test_fixture_serial_allowed_but_other_identifiers_rejected():
@@ -41,7 +41,7 @@ def test_generated_report_files_rejected_even_outside_private():
         assert guard.violations(path, b"synthetic")
 
 
-def test_gitignore_covers_nested_reports_and_allows_public_template(tmp_path):
+def test_gitignore_covers_nested_reports_and_csv(tmp_path):
     root = Path(__file__).parents[1]
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / ".gitignore").write_bytes((root / ".gitignore").read_bytes())
@@ -52,6 +52,7 @@ def test_gitignore_covers_nested_reports_and_allows_public_template(tmp_path):
         "outputs/notes.txt",
         "private/observations.csv",
         "chart.svg",
+        "examples/observations_template.csv",
     ]
     result = subprocess.run(
         ["git", "check-ignore", "--stdin"],
@@ -62,9 +63,3 @@ def test_gitignore_covers_nested_reports_and_allows_public_template(tmp_path):
         check=True,
     )
     assert result.stdout.splitlines() == paths
-    assert (
-        subprocess.run(
-            ["git", "check-ignore", "-q", "examples/observations_template.csv"], cwd=tmp_path
-        ).returncode
-        == 1
-    )

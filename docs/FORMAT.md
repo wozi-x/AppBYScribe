@@ -48,18 +48,12 @@ Header: calendar at 0–5 and count at 6–7. Record `i` begins at `8 + 22*i`.
 | 19, 20 | 1 each | Candidate oxygen/pulse slots, retained raw |
 | 21 | 1 | `FE` marker |
 
-Consecutive 60-second bins are assigned only when their header and session timing agree. Within-bin sample convention is unknown; exact event onset and duration cannot be recovered. Mean/percentile statistics use valid probable channels. Percentiles use the weighted inverse empirical distribution, not a verified manufacturer algorithm.
+Consecutive 60-second bins are assigned only when their header and session timing agree. Within-bin sample convention is unknown; exact event onset and duration cannot be recovered. Mean and percentile statistics use complete minutes. Percentiles are nearest-rank, not a verified manufacturer algorithm.
 
 ## AHI and events
 
-The working estimate is candidate counter total divided by elapsed hours. Publication requires complete minute records, matching counts/timestamps/duration, reconciled counters and no conflicting or overlapping session. Screen observations join on exact serial/start/end and compare at one decimal place. Alternative run-count and duration-word hypotheses remain exported.
-
-A displayed-total match supports that session, not clinical scoring accuracy, event labels or other firmware. AHI cohorts use whole sessions by start date and divide total counters by total hours, never average session AHIs. Any withheld session suppresses its cohort estimate. Calendar coverage separately splits at midnight; missing dates remain unknown. Display rounding is decimal half-up to one place, not a verified manufacturer convention.
-
-The `appbyscribe extract` command writes the same formula (`event_total / elapsed hours`) as a confirmed `ahi` column: it reproduces the AHI shown on the device screen. Event subtype labels remain probable. Extract fails on an unknown layout and does not withhold AHI or export alternative hypotheses.
+AHI is event_total / elapsed hours. This is a confirmed column: it reproduces the AHI shown on the device screen. Event subtype labels remain probable. Nights group sessions noon-to-noon on the device clock and use the same formula over summed events and usage. An unknown layout fails rather than being salvaged.
 
 ## Detail blocks
 
-Each 1,201-byte block contains 600 channel-A bytes, 600 channel-B bytes, then `FE`. A 10 Hz cadence is tentative when the block corresponds to a minute. Raw bytes are authoritative; no physical-unit conversion is asserted. Invalid headers, markers and excess blocks are preserved raw instead of counted as valid samples. Orphan or inconsistent files do not acquire validated session coverage.
-
-All source bytes, including unknown files and malformed tails, are retained in the raw archive. See the decoder tests for synthetic examples of each accepted/rejected structure.
+Each 1,201-byte block contains 600 channel-A bytes, 600 channel-B bytes, then `FE`. A 10 Hz cadence is tentative when the block corresponds to a minute. Raw bytes are authoritative; no physical-unit conversion is asserted. When a `d.bys` file is present, extract checks its layout and sets `has_waveform`; waveform samples are not exported.

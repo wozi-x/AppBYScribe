@@ -6,7 +6,6 @@ from datetime import datetime, timedelta
 import pytest
 
 from appbyscribe import extract
-from appbyscribe.workflow import main as workflow_main
 from extract_fixtures import minute_rec, write_session
 
 
@@ -223,12 +222,12 @@ def test_input_untouched_and_rerun_identical(export):
     assert before == after
 
 
-def test_workflow_dispatches_extract_subcommand(export, monkeypatch):
+def test_cli_default_and_extract_alias(export):
     root, out, start = export
     write_session(root, "0000001", start, [minute_rec()] * 3)
-    monkeypatch.setattr("sys.argv", ["appbyscribe", "extract", str(root), "--out", str(out)])
-    with pytest.raises(SystemExit) as exited:
-        workflow_main()
-    assert exited.value.code == 0
+    assert extract.main([str(root), "--out", str(out)]) == 0
     assert (out / "sessions.csv").is_file()
     assert json.loads((out / "schema.json").read_text())["files"]["sessions.csv"]
+    alias = out.parent / "out-alias"
+    assert extract.main(["extract", str(root), "--out", str(alias)]) == 0
+    assert (alias / "sessions.csv").read_bytes() == (out / "sessions.csv").read_bytes()

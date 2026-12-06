@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ET525A SD-card export to machine-readable CSV/JSON.
 
-Usage: appbyscribe extract <export_dir> --out <dir>
+Usage: appbyscribe <export_dir> --out <dir>
 
 Python >= 3.10, standard library only. Read-only on the input; unknown layouts fail.
 """
@@ -737,8 +737,11 @@ def run(export_dir: Path, out_dir: Path) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "extract":
+        argv = argv[1:]
     ap = argparse.ArgumentParser(
-        prog="appbyscribe extract",
+        prog="appbyscribe",
         description="ET525A SD-card export to CSV/JSON (read-only on input).",
     )
     ap.add_argument("export_dir", type=Path, help="device folder or card export directory")
