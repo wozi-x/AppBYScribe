@@ -44,3 +44,22 @@ The `ahi` column is event_total / elapsed hours; it reproduces the AHI shown on 
 **Keep personal data in `private/`.** Ignore rules do not protect already tracked files. Never publish a ZIP of the working directory; use `git archive HEAD` for a source-only archive.
 
 For checks and contribution rules, see [CONTRIBUTING.md](CONTRIBUTING.md). [Security and privacy](SECURITY.md) · [MIT license](LICENSE).
+
+## Nightly exports and history checks
+
+
+Open private/extract/index.html for the newest night first. Each daily/YYYY-MM-DD/
+contains summary.csv, sessions.csv and minutes.csv. The date is the start
+of the device-clock noon-to-noon window containing each session start.
+An overnight session stays together. Missing dates have no recorded sessions.
+Oxygen coverage counts valid readings over all minute records, including partial records.
+
+Reuse the same --out directory for every refresh. On first use the manifest
+establishes a baseline. Subsequent runs compare SHA-256 hashes for every
+previous session file, including waveforms. The changing card-wide summer.bys
+is checked separately against current summaries. Missing or changed session
+files stop the export before writing. Keep the original export and use a
+separate empty output folder to inspect a partial or conflicting card.
+New sessions, including older dates, are grouped again from the entire card.
+The manifest history lists new IDs, verified counts and added detail files.
+Generated CSVs are rebuilt, so keep personal notes outside these files.

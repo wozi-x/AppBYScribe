@@ -34,7 +34,14 @@ DETAIL_REC = 1201
 SPO2_RANGE = (70, 100)
 PULSE_RANGE = (40, 150)
 
-OUTPUT_FILES = ("sessions.csv", "nights.csv", "minutes.csv", "schema.json", "manifest.json")
+OUTPUT_FILES = (
+    "sessions.csv",
+    "nights.csv",
+    "minutes.csv",
+    "schema.json",
+    "manifest.json",
+    "index.html",
+)
 
 
 class ExtractError(Exception):
@@ -629,7 +636,7 @@ def fmt(value):
 def write_csv(path: Path, cols: list[Col], rows) -> int:
     tmp = path.with_name(path.name + ".tmp")
     n = 0
-    with open(tmp, "w", newline="") as fh:
+    with open(tmp, "x", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow([c.name for c in cols])
         for row in rows:
@@ -660,6 +667,96 @@ def schema_doc() -> dict:
             "minutes.csv": block(MINUTE_COLS),
         },
     }
+
+
+def session_hashes(files):
+    return {
+        item["path"]: item["sha256"]
+        for item in files
+        if re.fullmatch(r"[0-9]{7}/[0-9]{7}[msd]\.bys", item["path"])
+    }
+
+
+def check_history(out, files):
+    """The card-wide summer.bys changes on append. Compare individual recordings."""
+    path = out / "manifest.json"
+    current = session_hashes(files)
+    prior = {}
+    if path.exists():
+        try:
+            previous = json.loads(path.read_text())
+            prior = session_hashes(previous["input_files"])
+            if not prior or len({p.split("/")[0] for p in prior}) != previous["counts"]["sessions"]:
+                raise ValueError("incomplete session history")
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ExtractError(f"Cannot verify previous export in {path}: {exc}") from exc
+    elif any(
+        (out / name).exists() for name in ("daily", "sessions.csv", "minutes.csv", "nights.csv")
+    ):
+        raise ExtractError("Previous export has no manifest.json. Use a separate output folder.")
+    missing = sorted(prior.keys() - current.keys())
+    changed = sorted(p for p in prior.keys() & current.keys() if prior[p] != current[p])
+    if missing or changed:
+        raise ExtractError(
+            f"History mismatch. Missing files: {missing}. Changed files: {changed}. "
+            "Previous output preserved. Inspect the card in a separate output folder."
+        )
+    old_ids = {p.split("/")[0] for p in prior}
+    ids = {p.split("/")[0] for p in current}
+    return {
+        "baseline_found": path.exists(),
+        "verified_sessions": len(old_ids),
+        "verified_files": len(prior),
+        "new_session_ids": sorted(ids - old_ids),
+        "additional_files_for_existing_sessions": sorted(
+            p for p in current.keys() - prior.keys() if p.split("/")[0] in old_ids
+        ),
+    }
+
+
+def write_daily(out, nights, sessions, srows):
+    by_id = {s["session_id"]: s for s in sessions}
+    rows = []
+    for night in nights:
+        date = night["night_date"]
+        folder = out / "daily" / date
+        folder.mkdir(parents=True, exist_ok=True)
+        ids = night["session_ids"].split(";")
+        group = [by_id[sid] for sid in ids]
+        write_csv(folder / "summary.csv", NIGHT_COLS, [night])
+        write_csv(folder / "sessions.csv", SESSION_COLS, [srows[sid] for sid in ids])
+        write_csv(folder / "minutes.csv", MINUTE_COLS, minute_rows(group))
+        hours, minutes = divmod(round(night["usage_min"]), 60)
+        leak = night["leak_mean_lpm"]
+        leak_text = "—" if leak is None else f"{leak:.2f}"
+        valid = night["spo2_valid_min"]
+        oxygen = f"{valid} / {sum(len(s['minutes']) for s in group)}" if valid else "—"
+        rows.append(
+            f'<tr><th><a href="daily/{date}/summary.csv">{date}</a></th>'
+            f"<td>{hours}h {minutes:02}m</td><td>{night['ahi']:.2f}</td>"
+            f"<td>{leak_text}</td><td>{oxygen}</td>"
+            f'<td><a href="daily/{date}/sessions.csv">Sessions ({len(ids)})</a> · '
+            f'<a href="daily/{date}/minutes.csv">Minutes</a></td></tr>'
+        )
+    page = """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ET525A nightly records</title>
+<style>body{font:16px/1.5 system-ui;color:#173349;margin:4vh auto;padding:0 16px;max-width:960px}
+table{width:100%;border-spacing:0;font-variant-numeric:tabular-nums}
+td,th{padding:10px;text-align:right;white-space:nowrap;border-bottom:1px solid #dde6e8}
+th:first-child{text-align:left}thead th{position:sticky;top:0;background:#18374a;color:white}
+tr:hover,tbody tr:first-child{background:#e2f6ee}a{color:#00695c}div{overflow:auto;max-height:75vh}
+</style><h1>ET525A nightly records</h1>
+<p>Choose a date for its summary. Sessions starting before noon count toward the previous night.
+Only recorded nights appear. Times use the device clock.</p>
+<p>AHI counts device events per hour of use. Oxygen coverage shows valid readings out of all
+minute records. A dash means no data.</p>
+<div><table><thead><tr><th>Night</th><th>Use</th><th>AHI</th><th>Leak (L/min)</th>
+<th>Oxygen coverage</th><th>Details</th></tr></thead><tbody>"""
+    temp = out / "index.html.tmp"
+    with temp.open("x", encoding="utf-8") as handle:
+        handle.write(page + "\n".join(reversed(rows)) + "</tbody></table></div></html>")
+    os.replace(temp, out / "index.html")
 
 
 def run(export_dir: Path, out_dir: Path) -> dict:
@@ -693,6 +790,12 @@ def run(export_dir: Path, out_dir: Path) -> dict:
     session_table = [srows[s["session_id"]] for s in sessions]
     night_table = night_rows(sessions, srows)
 
+    daily = out / "daily"
+    if daily.is_symlink() or any((daily / row["night_date"]).is_symlink() for row in night_table):
+        raise ExtractError("Daily output directories must not be symlinks")
+    history = check_history(out, hashes_before)
+    if hash_tree(root) != hashes_before:
+        raise ExtractError("input files changed while the extractor was running")
     out.mkdir(parents=True, exist_ok=True)
     stale = out / "waveform.csv"
     if stale.exists():
@@ -702,15 +805,15 @@ def run(export_dir: Path, out_dir: Path) -> dict:
     n_minutes = write_csv(out / "minutes.csv", MINUTE_COLS, minute_rows(sessions))
     write_json(out / "schema.json", schema_doc())
 
-    hashes_after = hash_tree(root)
-    if hashes_after != hashes_before:
-        raise ExtractError("input files changed while the extractor was running")
+    write_daily(out, night_table, sessions, srows)
     manifest = {
         "extractor_version": __version__,
         "run_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "python": platform.python_version(),
         "input_dir": str(root),
         "input_files": hashes_before,
+        "history": history,
+        "daily_folders": [f"daily/{n['night_date']}" for n in night_table],
         "ignored_entries": ignored,
         "counts": {
             "input_files": len(hashes_before),
@@ -754,7 +857,7 @@ def main(argv: list[str] | None = None) -> int:
     except ExtractError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(manifest["counts"]))
+    print(json.dumps({**manifest["counts"], "history": manifest["history"]}))
     return 0
 
 
